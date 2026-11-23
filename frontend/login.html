@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>전자세금계산서 관리 시스템 - 로그인</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex items-center justify-center px-4">
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-md border border-gray-200 p-8">
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-bold text-gray-900">국세청 전자세금계산서 시스템</h1>
+            <p class="text-sm text-gray-500 mt-1.5">관리자 권한이 필요하면 로그인해주세요.</p>
+        </div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-5">
+            <div>
+                <label for="username" class="block text-sm font-semibold text-gray-700 mb-1.5">관리자 아이디</label>
+                <input type="text" id="username" required autocomplete="username" placeholder="아이디를 입력하세요"
+                    class="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+            </div>
+
+            <div>
+                <label for="password" class="block text-sm font-semibold text-gray-700 mb-1.5">비밀번호</label>
+                <input type="password" id="password" required autocomplete="current-password" placeholder="비밀번호를 입력하세요"
+                    class="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+            </div>
+
+            <div id="loginError"
+                class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5"></div>
+
+            <button type="submit" id="loginBtn"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition shadow-sm">
+                관리자 로그인
+            </button>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-gray-100 text-center">
+            <a href="index.html"
+                class="inline-block w-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium py-2.5 rounded-lg transition">
+                로그인 없이 일반 조회 페이지로 이동
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:8000/api";
+
+        // 이미 로그인된 상태라면 바로 관리자 창으로 이동
+        if (sessionStorage.getItem('admin_token')) {
+            window.location.href = 'admin.html';
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const errorBox = document.getElementById('loginError');
+            const loginBtn = document.getElementById('loginBtn');
+
+            errorBox.classList.add('hidden');
+            loginBtn.disabled = true;
+            loginBtn.innerText = "로그인 확인 중...";
+
+            try {
+                const res = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    sessionStorage.setItem('admin_token', data.token);
+                    window.location.href = 'admin.html';
+                } else {
+                    const errData = await res.json().catch(() => ({}));
+                    errorBox.innerText = `${errData.detail || '아이디 또는 비밀번호가 일치하지 않습니다.'} 일반 조회 페이지로 이동합니다...`;
+                    errorBox.classList.remove('hidden');
+
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1500);
+                }
+            } catch (err) {
+                errorBox.innerText = "서버와 연결할 수 없습니다. 일반 조회 페이지로 이동합니다...";
+                errorBox.classList.remove('hidden');
+
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 1500);
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.innerText = "관리자 로그인";
+            }
+        }
+    </script>
+</body>
+
+</html>
